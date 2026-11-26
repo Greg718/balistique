@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calculateur balistique</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#141a22;--mut:#5a6572;--line:#dce1e8;--acc:#0f766e;--inp:#fff;--warn:#b45309;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1217;--card:#161b22;--ink:#e8ecf1;--mut:#97a3b2;--line:#28303a;--acc:#2dd4bf;--inp:#0e1217;--warn:#f59e0b}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1217;--card:#161b22;--ink:#e8ecf1;--mut:#97a3b2;--line:#28303a;--acc:#2dd4bf;--inp:#0e1217;--warn:#f59e0b}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:18px 14px 28px}
+h1{font-size:24px;margin:0 0 2px}h2{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.mut{color:var(--mut)}
+.layout{display:grid;grid-template-columns:330px 1fr;gap:16px;margin-top:14px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut)}
+input,select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--inp);color:var(--ink);font:inherit;font-size:15px}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:0}
+.cols{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:8px}.cols label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:13.5px}.cols input{width:auto}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+@media(max-width:600px){.kpis{grid-template-columns:1fr 1fr}}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi span{display:block;font-size:12px;color:var(--mut)}.kpi b{font-size:20px;font-variant-numeric:tabular-nums}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:640px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--mut);font-weight:600}
+td:first-child,th:first-child{text-align:left;font-weight:600}
+tbody tr:hover{background:color-mix(in srgb,var(--acc) 8%,transparent)}
+svg{width:100%;height:auto;display:block}
+.err{color:var(--warn);font-weight:600}
+.note{font-size:12.5px;color:var(--mut);margin:8px 0 0}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px}
+.actions button{min-height:40px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.actions button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.actions button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#exmsg{font-size:12.5px;color:var(--mut)}
+</style>
+</head>
+<body>
+<main>
+<h1>Calculateur balistique</h1>
+<p class="mut" style="margin:0">Trajectoire point-mass, traînée G1/G7. Les résultats se mettent à jour en direct.</p>
+<div class="layout">
+<div id="inputs"></div>
+<div>
+<div class="kpis" id="kpis"></div>
+<div class="card" style="margin-top:12px"><h2>Trajectoire par rapport à la ligne de visée</h2><div id="chart"></div></div>
+<div class="card"><h2>Table de tir</h2><div class="actions"><button type="button" id="xl" class="pri">Exporter en Excel (.xlsx)</button><button type="button" id="cp">Copier pour Excel</button><span id="exmsg" aria-live="polite"></span></div><div id="msg"></div><div class="wrap"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+<p class="note">Élévation : + = monter. Dérive : + = vers la droite (vent et dérive gyroscopique compris).</p></div>
+<p class="note">Modèle point-mass sans dérive gyroscopique, Coriolis ni tir en angle. Les valeurs sont indicatives : compare-les à tes mesures au chronographe et sur cible, et ajuste V0 ou le BC si besoin.</p>
+</div>
+</div>
+</main>
+<script>
+const G=9.80665,GR=6.479891e-5,BCS=703.0696,MOA=3437.7468;
+const mk=a=>({m:a.filter((_,i)=>!(i&1)),c:a.filter((_,i)=>i&1)});
+const TAB={
+G7:mk([0,.1198,.2,.1193,.4,.1193,.6,.1194,.65,.1197,.7,.1202,.725,.1207,.75,.1215,.775,.1226,.8,.1242,.825,.1266,.85,.1306,.875,.1368,.9,.1464,.925,.166,.95,.2054,.975,.2993,1,.3803,1.025,.4015,1.05,.4043,1.075,.4034,1.1,.4014,1.125,.3987,1.15,.3955,1.2,.3884,1.25,.381,1.3,.3732,1.35,.3657,1.4,.358,1.5,.344,1.6,.3315,1.7,.3209,1.8,.3117,1.9,.3042,2,.298,2.1,.2922,2.2,.2864,2.3,.2807,2.4,.2752,2.5,.2697,2.6,.2643,2.7,.2588,2.8,.2533,2.9,.2479,3,.2424,3.2,.2313,3.4,.2205,3.6,.2106,3.8,.2017,4,.1935,4.4,.1793,4.8,.1672,5,.1618]),
+G1:mk([0,.2629,.1,.2487,.2,.2344,.3,.2214,.4,.2104,.5,.2032,.55,.202,.6,.2034,.7,.2165,.75,.2313,.8,.2546,.85,.2901,.9,.3415,.95,.4084,1,.4805,1.05,.5427,1.1,.5883,1.15,.6191,1.2,.6393,1.3,.6589,1.4,.6625,1.5,.6573,1.6,.6474,1.8,.621,2,.5934,2.2,.5685,2.4,.5481,2.6,.5325,2.8,.5211,3,.5133,3.4,.5054,4,.5006,5,.4988])};
+const WD=[12,1,2,3,4,5,6,7,8,9,10,11].map(h=>[(h%12)*30,h+" h"+({12:" (de face)",3:" (de droite)",6:" (de dos)",9:" (de gauche)"}[h]||"")]);
+const F={
+"Projectile":[["model","Modèle de traînée","G7",[["G7","G7"],["G1","G1"]]],["bc","BC (lb/in²)",0.288,0.001],["v0","Vitesse initiale",2615,1],["v0u","Unité de vitesse","fps",[["ms","m/s"],["fps","fps"]]],["mass","Masse (gr)",130,1]],
+"Rayure et stabilité":[["dia","Diamètre (in)",0.264,0.001],["len","Longueur de la balle (in)",1.378,0.001],["tw","Pas de rayure (in/tour)",8,0.5],["twd","Sens du twist","R",[["R","Droite"],["L","Gauche"]]],["spin","Dérive gyroscopique","1",[["1","Incluse"],["0","Exclue"]]]],
+"Arme et optique":[["sh","Hauteur de lunette",1.5,0.01],["shu","Unité de hauteur","in",[["mm","mm"],["in","in"]]],["zero","Distance de zéro (m)",100,5]],
+"Conditions":[["T","Température (°C)",25,1],["H","Humidité (%)",70,5],["P","Pression (hPa)",1013,1],["pt","Type de pression","st",[["st","Sur place (station)"],["sl","Niveau de la mer (météo)"]]],["alt","Altitude",0,1],["altu","Unité d’altitude","m",[["m","m"],["ft","ft"]]]],
+"Vent":[["ws","Vitesse du vent",0,0.5],["wsu","Unité de vent","ms",[["ms","m/s"],["kt","nœuds"]]],["wd","Direction",90,WD]],
+"Tableau":[["maxd","Distance max (m)",1000,100],["step","Pas (m)",100,50],["unit","Unité d’élévation","MRAD",[["MRAD","MRAD"],["MOA","MOA"]]],["vu","Unité de vitesse","fps",[["ms","m/s"],["fps","fps"]]],["du","Unité de distance","m",[["m","m"],["yd","yd"]]],["eu","Unité d’énergie","ftlb",[["J","J"],["ftlb","ft·lbf"]]],["dru","Unité de dérive","MRAD",[["MRAD","MRAD"],["MOA","MOA"]]]]};
+const root=document.getElementById("inputs");
+for(const [title,list] of Object.entries(F)){
+ let h=`<section class="card"><h2>${title}</h2><div class="g">`;
+ for(const e of list){
+  h+=`<label>${e[1]}`;
+  h+=Array.isArray(e[3])?`<select id="${e[0]}">${e[3].map(o=>`<option value="${o[0]}"${o[0]==e[2]?" selected":""}>${o[1]}</option>`).join("")}</select>`:`<input id="${e[0]}" type="number" inputmode="decimal" step="${e[3]}" value="${e[2]}">`;
+  h+="</label>";
+ }
+ root.insertAdjacentHTML("beforeend",h+"</div></section>");
+}
+const COLS=[["r","Distance",o=>($("du").value==="yd"?o.r*1.09361:o.r).toFixed(0),()=>$("du").value],["v","Vitesse",o=>(o.v/($("vu").value==="fps"?.3048:1)).toFixed(0),()=>$("vu").value==="fps"?"fps":"m/s"],["m","Mach",o=>o.m.toFixed(2)],["e","Énergie",o=>($("eu").value==="ftlb"?o.e*.737562:o.e).toFixed(0),()=>$("eu").value==="ftlb"?"ft·lbf":"J"],["t","Temps (s)",o=>o.t.toFixed(3)],["drop","Chute (cm)",o=>o.drop.toFixed(1)],["el","Élévation",o=>o.el.toFixed(2),()=>$("unit").value],["dr","Dérive",o=>(o.da*($("dru").value==="MOA"?MOA:1000)).toFixed(2),()=>$("dru").value]];
+const ORD=["r","el","dr","v","e","drop","t","m"];COLS.sort((a,b)=>ORD.indexOf(a[0])-ORD.indexOf(b[0]));
+const DEF=["r","v","e","t","drop","el","dr"];
+root.lastElementChild.insertAdjacentHTML("beforeend",`<div class="mut" style="font-size:12.5px;margin-top:12px">Colonnes affichées</div><div class="cols">${COLS.map(c=>`<label><input type="checkbox" id="c_${c[0]}"${DEF.includes(c[0])?" checked":""}>${c[1]}${c[3]?" (unité choisie)":""}</label>`).join("")}</div>`);
+function cd(t,m){const M=t.m,C=t.c,n=M.length-1;if(m<=M[0])return C[0];if(m>=M[n])return C[n];let lo=0,hi=n;while(hi-lo>1){const k=(lo+hi)>>1;if(M[k]<=m)lo=k;else hi=k}return C[lo]+(m-M[lo])/(M[hi]-M[lo])*(C[hi]-C[lo])}
+function rho(T,P,H){const k=T+273.15,ps=610.94*Math.exp(17.625*T/(T+243.04)),pv=Math.min(Math.max(H,0),100)/100*ps;return (P*100-pv)/(287.058*k)+pv/(461.495*k)}
+const snd=T=>Math.sqrt(1.4*287.058*(T+273.15));
+function sim(p,ang,w,maxR){
+ const k0=Math.PI/8*p.rho/(p.bc*BCS),f=s=>{const rx=s[3]-w[0],ry=s[4],rz=s[5]-w[1],vr=Math.hypot(rx,ry,rz),k=vr?k0*cd(p.tab,vr/p.c)*vr:0;return [s[3],s[4],s[5],-k*rx,-k*ry-G,-k*rz]};
+ let s=[0,0,0,p.v0*Math.cos(ang),p.v0*Math.sin(ang),0],t=0;const out=[[0,...s]],h=.001;
+ while(s[0]<maxR){
+  const a=f(s),b=f(s.map((v,i)=>v+h/2*a[i])),c=f(s.map((v,i)=>v+h/2*b[i])),d=f(s.map((v,i)=>v+h*c[i]));
+  s=s.map((v,i)=>v+h/6*(a[i]+2*b[i]+2*c[i]+d[i]));t+=h;out.push([t,...s]);
+  if(Math.hypot(s[3],s[4],s[5])<20||s[1]<-1000)break;
+ }
+ return out;
+}
+function at(S,r){for(let i=1;i<S.length;i++){const a=S[i-1],b=S[i];if(a[1]<=r&&r<=b[1]){const f=b[1]==a[1]?0:(r-a[1])/(b[1]-a[1]);return a.map((v,j)=>v+f*(b[j]-v))}}return null}
+function zeroAngle(p){
+ const miss=a=>{const s=at(sim(p,a,[0,0],p.zero),p.zero);return s?s[2]-p.sh:NaN};
+ let lo=-0.02,hi=0.2;if(!(miss(lo)<0&&miss(hi)>0))return NaN;
+ for(let i=0;i<50;i++){const m=(lo+hi)/2;if(miss(m)<0)lo=m;else hi=m}
+ return (lo+hi)/2;
+}
+const $=id=>document.getElementById(id);
+function chart(S,p,maxX){
+ const pts=[],n=Math.max(1,Math.floor(S.length/120));
+ for(let i=0;i<S.length;i+=n)if(S[i][1]<=maxX)pts.push([S[i][1],(S[i][2]-p.sh)*100]);
+ const ys=pts.map(q=>q[1]),y1=Math.max(0,...ys),y0=Math.min(0,...ys),W=600,H=240,l=70,r=12,t=12,b=28;
+ const X=x=>l+x/maxX*(W-l-r),Y=y=>t+(y1-y)/((y1-y0)||1)*(H-t-b);
+ const d=pts.map((q,i)=>(i?"L":"M")+X(q[0]).toFixed(1)+" "+Y(q[1]).toFixed(1)).join("");
+ const tx=(x,y,s,a)=>`<text x="${x}" y="${y}" font-size="11" fill="var(--mut)" text-anchor="${a}">${s}</text>`;
+ $("chart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Trajectoire"><line x1="${l}" x2="${W-r}" y1="${Y(0)}" y2="${Y(0)}" stroke="var(--line)" stroke-dasharray="4 4"/><path d="${d}" fill="none" stroke="var(--acc)" stroke-width="2.5"/>${tx(l-6,Y(y1)+4,y1.toFixed(0)+" cm","end")}${tx(l-6,Y(y0)+4,y0.toFixed(0)+" cm","end")}${tx(l,H-8,"0 m","start")}${tx(W-r,H-8,maxX+" m","end")}</svg>`;
+}
+let LAST=null,DL=null;
+try{if(window.claude&&typeof window.claude.use==="function")window.claude.use("downloads").then(d=>{DL=d}).catch(()=>{})}catch(e){}
+const XE=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const CRC=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
+function zip(files){
+ const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+ const u16=v=>[v&255,v>>8&255],u32=v=>[v&255,v>>8&255,v>>16&255,v>>>24&255];
+ for(const [name,text] of files){
+  const n=enc.encode(name),d=enc.encode(text),c=CRC(d);
+  const common=[...u16(20),...u16(0x0800),...u16(0),...u16(0),...u16(33),...u32(c),...u32(d.length),...u32(d.length),...u16(n.length),...u16(0)];
+  const lh=new Uint8Array([...u32(0x04034b50),...common]);
+  parts.push(lh,n,d);
+  cen.push(new Uint8Array([...u32(0x02014b50),...u16(20),...common,...u16(0),...u16(0),...u16(0),...u32(0),...u32(off)]),n);
+  off+=lh.length+n.length+d.length;
+ }
+ const csz=cen.reduce((s,a)=>s+a.length,0);
+ const end=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(csz),...u32(off),...u16(0)]);
+ const all=[...parts,...cen,end],out=new Uint8Array(all.reduce((s,a)=>s+a.length,0));let p=0;
+ for(const a of all){out.set(a,p);p+=a.length}
+ return out;
+}
+function params(){
+ const out=[];
+ for(const [t,list] of Object.entries(F)){
+  out.push([t]);
+  for(const e of list){const v=$(e[0]).value;out.push([e[1],Array.isArray(e[3])?(e[3].find(o=>o[0]==v)||[0,v])[1]:parseFloat(v)])}
+ }
+ return out;
+}
+function sheetRows(){
+ const d=new Date(),ds=d.toLocaleDateString("fr-FR")+" "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"});
+ return [["Calculateur balistique — table de tir"],["Généré le",ds],[],["PARAMÈTRES"],...params(),[],["TABLE DE TIR"],LAST.h,...LAST.r];
+}
+function xlsx(){
+ const col=i=>String.fromCharCode(65+i),rows=sheetRows();
+ const body=rows.map((r,ri)=>`<row r="${ri+1}">`+r.map((v,ci)=>{const ref=col(ci)+(ri+1);return typeof v==="number"&&isFinite(v)?`<c r="${ref}"><v>${Object.is(v,-0)?0:v}</v></c>`:`<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${XE(v)}</t></is></c>`}).join("")+"</row>").join("");
+ const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',M="http://schemas.openxmlformats.org/",R=M+"officeDocument/2006/relationships";
+ return zip([
+  ["[Content_Types].xml",X+`<Types xmlns="${M}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`],
+  ["_rels/.rels",X+`<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${R}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+  ["xl/workbook.xml",X+`<workbook xmlns="${M}spreadsheetml/2006/main" xmlns:r="${R}"><sheets><sheet name="Table de tir" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+  ["xl/_rels/workbook.xml.rels",X+`<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${R}/worksheet" Target="worksheets/sheet1.xml"/></Relationships>`],
+  ["xl/worksheets/sheet1.xml",X+`<worksheet xmlns="${M}spreadsheetml/2006/main"><cols><col min="1" max="1" width="30" customWidth="1"/><col min="2" max="12" width="17" customWidth="1"/></cols><sheetData>${body}</sheetData></worksheet>`]
+ ]);
+}
+const say=t=>{$("exmsg").textContent=t};
+async function exportXlsx(){
+ if(!LAST){say("Rien à exporter : corrige d’abord les valeurs saisies.");return}
+ const data=xlsx(),d=new Date(),name="table_de_tir_"+d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")+".xlsx";
+ if(DL){
+  try{await DL.save({filename:name,data});say("Fichier Excel enregistré.")}
+  catch(e){say(e&&e.code==="declined"?"Export annulé.":"Export impossible ici. Utilise « Copier pour Excel ».")}
+  return;
+ }
+ if(window.claude){say("Le téléchargement n’est pas disponible dans la page en ligne : utilise « Copier pour Excel », ou la version sur clé USB.");return}
+ try{
+  const url=URL.createObjectURL(new Blob([data],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})),a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+  say("Fichier Excel créé : "+name+". Si rien ne se télécharge, utilise « Copier pour Excel ».");
+ }catch(e){say("Export impossible ici. Utilise « Copier pour Excel ».")}
+}
+async function copyTsv(){
+ if(!LAST){say("Rien à copier : corrige d’abord les valeurs saisies.");return}
+ const tsv=sheetRows().map(r=>r.map(v=>typeof v==="number"?String(v).replace(".",","):String(v)).join("\t")).join("\r\n");
+ try{await navigator.clipboard.writeText(tsv);say("Copié. Colle-le dans Excel (Ctrl+V).")}
+ catch(e){
+  const t=document.createElement("textarea");t.value=tsv;t.style.position="fixed";t.style.opacity="0";document.body.appendChild(t);t.select();
+  let ok=false;try{ok=document.execCommand("copy")}catch(_){}t.remove();
+  say(ok?"Copié. Colle-le dans Excel (Ctrl+V).":"Copie impossible dans ce navigateur.");
+ }
+}
+$("xl").addEventListener("click",exportXlsx);
+$("cp").addEventListener("click",copyTsv);
+function calc(){
+ LAST=null;
+ const g=id=>parseFloat($(id).value),p={tab:TAB[$("model").value],bc:g("bc"),mass:g("mass"),v0:g("v0")*({ms:1,fps:.3048}[$("v0u").value]),sh:g("sh")*({mm:1,in:25.4}[$("shu").value])/1000,zero:g("zero")};
+ const T=g("T"),maxd=g("maxd"),step=g("step"),unit=$("unit").value,ws=g("ws")*({ms:1,kt:.514444}[$("wsu").value]),a=g("wd")*Math.PI/180;
+ const altm=g("alt")*($("altu").value==="ft"?.3048:1),slp=$("pt").value==="sl",Pst=slp?g("P")*Math.pow(1-2.25577e-5*altm,5.25588):g("P");
+ const bad=[p.bc,p.mass,p.v0,p.zero,maxd,step].some(v=>!(v>0))||[p.sh,T,g("P"),g("H"),ws,altm].some(v=>!isFinite(v))||!(Pst>0)||altm>9000||maxd/step>200;
+ if(bad){$("msg").innerHTML='<p class="err">Vérifie les valeurs saisies (toutes positives, altitude sous 9000 m, au plus 200 lignes).</p>';return}
+ p.rho=rho(T,Pst,g("H"));p.c=snd(T);
+ const fu=$("altu").value==="ft",da=(1-Math.pow(p.rho/1.225,1/4.2559))/2.25577e-5;
+ const dia=g("dia"),len=g("len"),tw=g("tw");let sg=NaN;
+ if(dia>0&&len>0&&tw>0){const l=len/dia,t=tw/dia;sg=30*p.mass/(t*t*dia**3*l*(1+l*l))*Math.cbrt(p.v0/.3048/2800)*((T*1.8+32+460)/519)*(29.92/(Pst*.02953))}
+ const spin=$("spin").value==="1"&&isFinite(sg),sgn=$("twd").value==="R"?1:-1;
+ const ang=zeroAngle(p);
+ if(isNaN(ang)){$("msg").innerHTML='<p class="err">Impossible de calculer le zéro avec ces valeurs.</p>';return}
+ $("msg").innerHTML="";
+ const S=sim(p,ang,[-ws*Math.cos(a),-ws*Math.sin(a)],maxd),k=unit==="MRAD"?1000:MOA,rows=[];
+ for(let r=0;r<=maxd+1e-9;r+=step){
+  const s=at(S,r);if(!s)break;
+  const sp=Math.hypot(s[4],s[5],s[6]),sd=spin?sgn*1.25*(sg+1.2)*Math.pow(s[0],1.83)*.0254:0;
+  rows.push({r:s[1],t:s[0],v:sp,m:sp/p.c,da:Math.atan2(s[3]+sd,s[1]),e:.5*p.mass*GR*sp*sp,drop:(s[2]-p.sh)*100,el:s[1]>0?Math.atan2(p.sh-s[2],s[1])*k:0,dr:s[3]*100,wc:Math.atan2(-s[3],s[1])*k});
+ }
+ let cs=COLS.filter(c=>$("c_"+c[0]).checked);if(!cs.length)cs=[COLS[0]];
+ $("th").innerHTML="<tr>"+cs.map(c=>`<th>${c[1]}${c[3]?" ("+c[3]()+")":""}</th>`).join("")+"</tr>";
+ $("tb").innerHTML=rows.map(o=>"<tr>"+cs.map(c=>`<td>${c[2](o).replace(/^-(0\.?0*)$/,"$1")}</td>`).join("")+"</tr>").join("");
+ LAST={h:cs.map(c=>c[1]+(c[3]?" ("+c[3]()+")":"")),r:rows.map(o=>cs.map(c=>parseFloat(c[2](o))))};
+ const L=rows[rows.length-1],m12=S.find(s=>Math.hypot(s[4],s[5],s[6])/p.c<1.2);
+ if(L)$("kpis").innerHTML=[["Élévation à "+L.r.toFixed(0)+" m",L.el.toFixed(2)+" "+unit],["Vitesse à "+L.r.toFixed(0)+" m",$("vu").value==="fps"?(L.v/.3048).toFixed(0)+" fps":L.v.toFixed(0)+" m/s"],["Énergie à "+L.r.toFixed(0)+" m",$("eu").value==="ftlb"?(L.e*.737562).toFixed(0)+" ft·lbf":L.e.toFixed(0)+" J"],["Passage sous Mach 1,2",m12?m12[1].toFixed(0)+" m":"au-delà de "+maxd+" m"],["Stabilité (SG)",isFinite(sg)?sg.toFixed(2)+" ("+(sg<1?"instable":sg<1.5?"limite":"stable")+")":"—"],["Altitude-densité",(da/(fu?.3048:1)).toFixed(0)+(fu?" ft":" m")]].concat(slp?[["Pression sur place",Pst.toFixed(0)+" hPa"]]:[]).map(q=>`<div class="kpi"><span>${q[0]}</span><b>${q[1]}</b></div>`).join("");
+ chart(S,p,Math.min(maxd,L?L.r:maxd));
+}
+const PU={v0u:["v0",{ms:[1,1],fps:[.3048,0]}],shu:["sh",{mm:[1,1],in:[25.4,2]}],wsu:["ws",{ms:[1,1],kt:[.514444,1]}],altu:["alt",{m:[1,0],ft:[.3048,0]}]},prev={v0u:"fps",shu:"in",wsu:"ms",altu:"m"};
+root.addEventListener("input",e=>{if(!PU[e.target.id])calc()});
+root.addEventListener("change",e=>{
+ const u=PU[e.target.id];if(!u)return;
+ const el=$(u[0]),v=parseFloat(el.value),o=prev[e.target.id],n=e.target.value;
+ if(isFinite(v))el.value=(v*u[1][o][0]/u[1][n][0]).toFixed(u[1][n][1]);
+ el.step=n==="in"?"0.01":u[0]==="ws"?"0.5":"1";prev[e.target.id]=n;calc();
+});
+{
+const KEY="calcbal-v1",IDS=Object.values(F).flat().map(e=>e[0]).concat(COLS.map(c=>"c_"+c[0]));
+const save=()=>{try{const o={};for(const id of IDS){const el=$(id);o[id]=el.type==="checkbox"?el.checked:el.value}localStorage.setItem(KEY,JSON.stringify(o))}catch(e){}};
+try{
+ const o=JSON.parse(localStorage.getItem(KEY)||"null");
+ if(o){
+  for(const id of IDS)if(id in o){const el=$(id);if(el.type==="checkbox")el.checked=!!o[id];else el.value=o[id]}
+  for(const k in prev)if(o[k]){prev[k]=o[k];const t=PU[k][0];$(t).step=o[k]==="in"?"0.01":t==="ws"?"0.5":"1"}
+ }
+}catch(e){}
+root.addEventListener("input",save);root.addEventListener("change",save);
+$("cp").insertAdjacentHTML("afterend",'<button type="button" id="rs">Valeurs par défaut</button>');
+$("rs").addEventListener("click",()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()});
+try{if(/^https?:$/.test(location.protocol)&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+}
+calc();
+</script>
+</body>
+</html>

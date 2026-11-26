@@ -1,0 +1,61 @@
+CALCULATEUR BALISTIQUE - APPLICATION ANDROID (PWA)
+==================================================
+
+Ce dossier contient l'application complete. Il suffit de la mettre en ligne
+une fois (gratuit), puis de l'installer sur le telephone. Compter 10 minutes.
+
+ETAPE 1 - Mettre l'application en ligne (sur un ordinateur)
+-----------------------------------------------------------
+1. Va sur https://github.com et cree un compte gratuit (si tu n'en as pas).
+2. En haut a droite : "+" puis "New repository".
+   - Repository name : balistique
+   - Coche "Public" (obligatoire pour l'hebergement gratuit)
+   - Clique "Create repository".
+3. Sur la page qui s'affiche, clique le lien "uploading an existing file".
+4. Glisse les 7 FICHIERS de ce dossier (pas le dossier lui-meme) :
+   index.html, manifest.webmanifest, sw.js, icon-192.png, icon-512.png,
+   icon-maskable-512.png, LISEZ-MOI.txt
+   puis clique "Commit changes" en bas.
+5. Va dans "Settings" (onglet du depot) puis "Pages" (menu de gauche).
+   - Source : "Deploy from a branch"
+   - Branch : "main" et "/ (root)", puis "Save".
+6. Attends 1 a 2 minutes et recharge la page "Pages" : l'adresse de ton
+   application s'affiche, du type :
+   https://TON-PSEUDO.github.io/balistique/
+
+ETAPE 2 - Installer sur le telephone Android
+--------------------------------------------
+1. Ouvre cette adresse dans Chrome sur le telephone.
+2. Menu (les 3 points en haut a droite) puis "Installer l'application"
+   (ou "Ajouter a l'ecran d'accueil").
+3. L'icone "Balistique" apparait sur l'ecran d'accueil.
+   L'application s'ouvre en plein ecran et fonctionne SANS RESEAU
+   (au stand, sur le terrain) apres une premiere ouverture.
+
+FONCTIONS PROPRES A CETTE VERSION
+---------------------------------
+- Tes dernieres saisies sont memorisees sur le telephone.
+- Bouton "Valeurs par defaut" pour tout remettre a zero.
+- Export Excel (.xlsx) : le fichier va dans le dossier Telechargements.
+
+METTRE A JOUR L'APPLICATION
+---------------------------
+Remplace index.html sur GitHub ("Add file" puis "Upload files").
+Le telephone recupere la nouvelle version a la prochaine ouverture avec reseau.
+
+OPTIONNEL - Obtenir un vrai fichier APK
+---------------------------------------
+Une fois l'application en ligne : va sur https://www.pwabuilder.com,
+colle l'adresse de ton application, puis "Package for stores" > "Android".
+Tu obtiens un APK a installer sur le telephone (autoriser l'installation
+d'applications de sources inconnues).
+
+A SAVOIR
+--------
+- Le depot est public : n'importe qui ayant l'adresse peut voir le
+  calculateur (il ne contient aucune donnee personnelle ; tes saisies
+  restent uniquement sur ton telephone).
+- Resultats valides contre Applied Ballistics jusqu'a 800 m (elevation et
+  vent). Au-dela, et pour la derive gyroscopique, pas de validation.
+  Pas de tir en pente ni de Coriolis.
+- Verifie toujours ta V0 au chronographe et confirme sur cible.
