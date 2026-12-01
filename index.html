@@ -154,7 +154,7 @@ h2{margin:0 0 2px;font:700 18px var(--num);letter-spacing:.01em}
    <span class="lbl" id="tsub"></span>
    <div class="err" id="msg2" role="alert"></div>
    <div class="tw"><table><thead id="th"></thead><tbody id="tb"></tbody></table></div>
-   <p class="note">Touche une ligne pour afficher sa solution. Élévation : + = monter. Dérive : + = la balle part à droite (vent et dérive gyroscopique compris).</p>
+   <p class="note">Touche une ligne pour afficher sa solution. Élévation : + = monter. Dérive tourelle : correction à appliquer, R = à droite, L = à gauche (vent et dérive gyroscopique compris).</p>
    <div class="acts"><button type="button" class="btn pri" id="xl">Exporter en Excel</button><button type="button" class="btn" id="cp">Copier pour Excel</button></div>
    <span id="exmsg" aria-live="polite"></span>
   </div>
@@ -192,7 +192,7 @@ const field=e=>`<label>${e[1]}`+(Array.isArray(e[3])?`<select id="${e[0]}">${e[3
 const grp=(t,list,open)=>`<details class="grp"${open?" open":""}><summary><b>${t}</b><span class="sum" data-s="${t}"></span>${CHEV}</summary><div class="g">${list.map(field).join("")}</div></details>`;
 $("set").innerHTML=["Projectile","Rayure et stabilité","Arme et optique","Conditions"].map((t,i)=>grp(t,F[t],i===3)).join("");
 $("windbox").insertAdjacentHTML("beforeend",`<div class="g" style="margin-top:10px">${F["Vent"].map(field).join("")}</div>`);
-const COLS=[["r","Distance",o=>($("du").value==="yd"?o.r*1.09361:o.r).toFixed(0),()=>$("du").value],["v","Vitesse",o=>(o.v/($("vu").value==="fps"?.3048:1)).toFixed(0),()=>$("vu").value==="fps"?"fps":"m/s"],["m","Mach",o=>o.m.toFixed(2)],["e","Énergie",o=>($("eu").value==="ftlb"?o.e*.737562:o.e).toFixed(0),()=>$("eu").value==="ftlb"?"ft·lbf":"J"],["t","Temps (s)",o=>o.t.toFixed(3)],["drop","Chute (cm)",o=>o.drop.toFixed(1)],["el","Élévation",o=>o.el.toFixed(2),()=>$("unit").value],["dr","Dérive",o=>(o.da*($("dru").value==="MOA"?MOA:1000)).toFixed(2),()=>$("dru").value]];
+const COLS=[["r","Distance",o=>($("du").value==="yd"?o.r*1.09361:o.r).toFixed(0),()=>$("du").value],["v","Vitesse",o=>(o.v/($("vu").value==="fps"?.3048:1)).toFixed(0),()=>$("vu").value==="fps"?"fps":"m/s"],["m","Mach",o=>o.m.toFixed(2)],["e","Énergie",o=>($("eu").value==="ftlb"?o.e*.737562:o.e).toFixed(0),()=>$("eu").value==="ftlb"?"ft·lbf":"J"],["t","Temps (s)",o=>o.t.toFixed(3)],["drop","Chute (cm)",o=>o.drop.toFixed(1)],["el","Élévation",o=>o.el.toFixed(2),()=>$("unit").value],["dr","Dérive tourelle",o=>{const v=-o.da*($("dru").value==="MOA"?MOA:1000),s=Math.abs(v).toFixed(2);return +s===0?"0.00":(v>0?"R":"L")+s},()=>$("dru").value]];
 const ORD=["r","el","dr","v","e","drop","t","m"];COLS.sort((a,b)=>ORD.indexOf(a[0])-ORD.indexOf(b[0]));
 const DEF=["r","v","e","t","drop","el","dr"];
 $("tabopts").innerHTML=`<details class="grp"><summary><b>Options du tableau</b><span class="sum" data-s="Tableau"></span>${CHEV}</summary><div class="g">${F["Tableau"].map(field).join("")}</div><p class="sub">Colonnes affichées</p><div class="cols">${COLS.map(c=>`<label><input type="checkbox" id="c_${c[0]}"${DEF.includes(c[0])?" checked":""}>${c[1]}</label>`).join("")}</div></details>`;
@@ -249,8 +249,8 @@ function calc(){
  let cs=COLS.filter(c=>$("c_"+c[0]).checked);if(!cs.length)cs=[COLS[0]];
  CUR.cs=cs;
  $("th").innerHTML="<tr>"+cs.map(c=>`<th>${c[1]}${c[3]?"<br>"+c[3]():""}</th>`).join("")+"</tr>";
- $("tb").innerHTML=rows.map(o=>`<tr data-r="${o.r.toFixed(0)}">`+cs.map(c=>`<td${c[0]==="el"?' class="k"':""}>${fx(parseFloat(c[2](o)),(c[2](o).split(".")[1]||"").length)}</td>`).join("")+"</tr>").join("");
- LAST={h:cs.map(c=>c[1]+(c[3]?" ("+c[3]()+")":"")),r:rows.map(o=>cs.map(c=>parseFloat(c[2](o))))};
+ $("tb").innerHTML=rows.map(o=>`<tr data-r="${o.r.toFixed(0)}">`+cs.map(c=>{const s=c[2](o);return `<td${c[0]==="el"?' class="k"':""}>${isFinite(+s)?fx(+s,(s.split(".")[1]||"").length):s}</td>`}).join("")+"</tr>").join("");
+ LAST={h:cs.map(c=>c[1]+(c[3]?" ("+c[3]()+")":"")),r:rows.map(o=>cs.map(c=>{const s=c[2](o),n=+s;return isFinite(n)?n:s}))};
  $("tsub").textContent=`De 0 à ${maxd} m, pas de ${step} m · élévation en ${unit}`;
  const m12=S.find(s=>Math.hypot(s[4],s[5],s[6])/p.c<1.2);
  const sgc=!isFinite(sg)?"":sg<1?"b":sg<1.5?"w":"";
