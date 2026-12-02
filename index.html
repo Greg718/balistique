@@ -90,6 +90,11 @@ details.grp .g{padding:4px 16px 16px}
 .cols label{flex-direction:row;align-items:center;gap:8px;min-height:40px;padding:6px 12px;border-radius:999px;background:var(--sf2);color:var(--ink);font-size:14px;cursor:pointer}
 .cols input{width:18px;height:18px;accent-color:var(--brand)}
 .sub{padding:0 16px;margin:0 0 8px;font-size:12.5px;font-weight:600;color:var(--mut)}
+.pfbox{padding:0 16px 14px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.pfbox .acts{margin-top:10px}.pfbox .btn{flex:1 1 0;min-width:0}
+.pfmsg{display:block;margin-top:8px;font-size:13px;color:var(--mut)}.pfmsg:empty{display:none}
+.pfnote{margin:8px 0 0;font-size:12.5px;color:var(--mut)}
+input[type=text]{width:100%;min-height:48px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--sf2);font-size:17px;font-weight:600;color:var(--ink)}
 /* table */
 .tw{overflow-x:auto;margin:8px -16px 0;padding:0 16px}
 table{width:100%;border-collapse:collapse;font-family:var(--num);font-variant-numeric:tabular-nums}
@@ -180,17 +185,18 @@ G7:mk([0,.1198,.2,.1193,.4,.1193,.6,.1194,.65,.1197,.7,.1202,.725,.1207,.75,.121
 G1:mk([0,.2629,.1,.2487,.2,.2344,.3,.2214,.4,.2104,.5,.2032,.55,.202,.6,.2034,.7,.2165,.75,.2313,.8,.2546,.85,.2901,.9,.3415,.95,.4084,1,.4805,1.05,.5427,1.1,.5883,1.15,.6191,1.2,.6393,1.3,.6589,1.4,.6625,1.5,.6573,1.6,.6474,1.8,.621,2,.5934,2.2,.5685,2.4,.5481,2.6,.5325,2.8,.5211,3,.5133,3.4,.5054,4,.5006,5,.4988])};
 const WD=[12,1,2,3,4,5,6,7,8,9,10,11].map(h=>[(h%12)*30,h+" h"+({12:" (de face)",3:" (de droite)",6:" (de dos)",9:" (de gauche)"}[h]||"")]);
 const F={
-"Projectile":[["model","Modèle de traînée","G7",[["G7","G7"],["G1","G1"]]],["bc","BC (lb/in²)",0.288,0.001],["v0","Vitesse initiale",2615,1],["v0u","Unité de vitesse","fps",[["ms","m/s"],["fps","fps"]]],["mass","Masse (gr)",130,1]],
-"Rayure et stabilité":[["dia","Diamètre (in)",0.264,0.001],["len","Longueur de la balle (in)",1.378,0.001],["tw","Pas de rayure (in/tour)",8,0.5],["twd","Sens du twist","R",[["R","Droite"],["L","Gauche"]]],["spin","Dérive gyroscopique","1",[["1","Incluse"],["0","Exclue"]]]],
+"Profil d'arme":[["gun","Arme","6.5 Creedmoor","text"],["dia","Diamètre (in)",0.264,0.001],["tw","Pas de rayure (in/tour)",8,0.5],["twd","Sens du twist","R",[["R","Droite"],["L","Gauche"]]]],
+"Projectile":[["model","Modèle de traînée","G7",[["G7","G7"],["G1","G1"]]],["bc","BC (lb/in²)",0.288,0.001],["v0","Vitesse initiale",2615,1],["v0u","Unité de vitesse","fps",[["ms","m/s"],["fps","fps"]]],["len","Longueur de l'ogive",1.378,0.001],["lenu","Unité de longueur","in",[["in","in"],["mm","mm"]]],["mass","Masse (gr)",130,1]],
+"Option de calcul":[["spin","Dérive gyroscopique","1",[["1","Incluse"],["0","Exclue"]]]],
 "Arme et optique":[["sh","Hauteur de lunette",1.5,0.01],["shu","Unité de hauteur","in",[["mm","mm"],["in","in"]]],["zero","Distance de zéro (m)",100,5]],
-"Conditions":[["T","Température (°C)",25,1],["H","Humidité (%)",70,5],["P","Pression (hPa)",1013,1],["pt","Type de pression","st",[["st","Sur place"],["sl","Niveau mer (météo)"]]],["alt","Altitude",0,1],["altu","Unité d’altitude","m",[["m","m"],["ft","ft"]]]],
+"Environnement":[["T","Température (°C)",25,1],["H","Humidité (%)",70,5],["P","Pression (hPa)",1013,1],["pt","Type de pression","st",[["st","Sur place"],["sl","Niveau mer (météo)"]]],["alt","Altitude",0,1],["altu","Unité d’altitude","m",[["m","m"],["ft","ft"]]]],
 "Vent":[["ws","Vitesse du vent",0,0.5],["wsu","Unité de vent","ms",[["ms","m/s"],["kt","nœuds"]]],["wd","Direction",90,WD]],
 "Tableau":[["maxd","Distance max (m)",1000,100],["step","Pas (m)",100,50],["unit","Unité d’élévation","MRAD",[["MRAD","MRAD"],["MOA","MOA"]]],["vu","Unité de vitesse","fps",[["ms","m/s"],["fps","fps"]]],["du","Unité de distance","m",[["m","m"],["yd","yd"]]],["eu","Unité d’énergie","ftlb",[["J","J"],["ftlb","ft·lbf"]]],["dru","Unité de dérive","MRAD",[["MRAD","MRAD"],["MOA","MOA"]]]]};
 const $=id=>document.getElementById(id);
 const CHEV='<svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
-const field=e=>`<label>${e[1]}`+(Array.isArray(e[3])?`<select id="${e[0]}">${e[3].map(o=>`<option value="${o[0]}"${o[0]==e[2]?" selected":""}>${o[1]}</option>`).join("")}</select>`:`<input id="${e[0]}" type="number" inputmode="decimal" step="${e[3]}" value="${e[2]}">`)+"</label>";
+const field=e=>e[3]==="text"?`<label style="grid-column:1/-1">${e[1]}<input id="${e[0]}" type="text" autocomplete="off" value="${e[2]}"></label>`:`<label>${e[1]}`+(Array.isArray(e[3])?`<select id="${e[0]}">${e[3].map(o=>`<option value="${o[0]}"${o[0]==e[2]?" selected":""}>${o[1]}</option>`).join("")}</select>`:`<input id="${e[0]}" type="number" inputmode="decimal" step="${e[3]}" value="${e[2]}">`)+"</label>";
 const grp=(t,list,open)=>`<details class="grp"${open?" open":""}><summary><b>${t}</b><span class="sum" data-s="${t}"></span>${CHEV}</summary><div class="g">${list.map(field).join("")}</div></details>`;
-$("set").innerHTML=["Projectile","Rayure et stabilité","Arme et optique","Conditions"].map((t,i)=>grp(t,F[t],i===3)).join("");
+$("set").innerHTML=`<details class="grp" open><summary><b>Profil d'arme</b><span class="sum" data-s="Profil d'arme"></span>${CHEV}</summary><div class="pfbox"><label>Profils enregistrés<select id="pf"></select></label><div class="acts"><button type="button" class="btn pri" id="pfsave">Enregistrer</button><button type="button" class="btn" id="pfnew">Nouveau</button><button type="button" class="btn" id="pfdel">Supprimer</button></div><span class="pfmsg" id="pfmsg" aria-live="polite"></span><p class="pfnote">Un profil enregistre l’arme ci-dessous et sa munition (carte Projectile).</p></div><div class="g">${F["Profil d'arme"].map(field).join("")}</div></details>`+["Projectile","Option de calcul","Arme et optique","Environnement"].map(t=>grp(t,F[t],false)).join("");
 $("windbox").insertAdjacentHTML("beforeend",`<div class="g" style="margin-top:10px">${F["Vent"].map(field).join("")}</div>`);
 const COLS=[["r","Distance",o=>($("du").value==="yd"?o.r*1.09361:o.r).toFixed(0),()=>$("du").value],["v","Vitesse",o=>(o.v/($("vu").value==="fps"?.3048:1)).toFixed(0),()=>$("vu").value==="fps"?"fps":"m/s"],["m","Mach",o=>o.m.toFixed(2)],["e","Énergie",o=>($("eu").value==="ftlb"?o.e*.737562:o.e).toFixed(0),()=>$("eu").value==="ftlb"?"ft·lbf":"J"],["t","Temps (s)",o=>o.t.toFixed(3)],["drop","Chute (cm)",o=>o.drop.toFixed(1)],["el","Élévation",o=>o.el.toFixed(2),()=>$("unit").value],["dr","Dérive tourelle",o=>{const v=-o.da*($("dru").value==="MOA"?MOA:1000),s=Math.abs(v).toFixed(2);return +s===0?"0.00":(v>0?"R":"L")+s},()=>$("dru").value]];
 const ORD=["r","el","dr","v","e","drop","t","m"];COLS.sort((a,b)=>ORD.indexOf(a[0])-ORD.indexOf(b[0]));
@@ -236,7 +242,7 @@ function calc(){
  if(bad)return fail("Vérifie les valeurs saisies (toutes positives, altitude sous 9000 m, au plus 200 lignes).");
  p.rho=rho(T,Pst,g("H"));p.c=snd(T);
  const fu=$("altu").value==="ft",da=(1-Math.pow(p.rho/1.225,1/4.2559))/2.25577e-5;
- const dia=g("dia"),len=g("len"),tw=g("tw");let sg=NaN;
+ const dia=g("dia"),len=g("len")/($("lenu").value==="mm"?25.4:1),tw=g("tw");let sg=NaN;
  if(dia>0&&len>0&&tw>0){const l=len/dia,t=tw/dia;sg=30*p.mass/(t*t*dia**3*l*(1+l*l))*Math.cbrt(p.v0/.3048/2800)*((T*1.8+32+460)/519)*(29.92/(Pst*.02953))}
  const ang=zeroAngle(p);
  if(isNaN(ang))return fail("Impossible de calculer le zéro avec ces valeurs.");
@@ -267,13 +273,14 @@ function calc(){
 function summaries(){
  const v=id=>$(id).value,t=id=>{const s=$(id);return s.options[s.selectedIndex]?s.options[s.selectedIndex].text:""},n=id=>v(id).replace(".",",");
  const S={
+  "Profil d'arme":`${v("gun")} · 1:${n("tw")} ${v("twd")==="R"?"D":"G"}`,
   "Projectile":`${v("model")} ${n("bc")} · ${n("mass")} gr · ${n("v0")} ${t("v0u")}`,
-  "Rayure et stabilité":`1:${n("tw")} ${v("twd")==="R"?"D":"G"} · ${n("len")} in`,
+  "Option de calcul":`Dérive gyro. ${v("spin")==="1"?"incluse":"exclue"}`,
   "Arme et optique":`${n("sh")} ${t("shu")} · zéro ${n("zero")} m`,
-  "Conditions":`${n("T")} °C · ${n("P")} hPa · ${n("H")} %`+(parseFloat(v("alt"))?` · ${n("alt")} ${t("altu")}`:""),
+  "Environnement":`${n("T")} °C · ${n("P")} hPa · ${n("H")} %`+(parseFloat(v("alt"))?` · ${n("alt")} ${t("altu")}`:""),
   "Tableau":`${n("maxd")} m · ${v("unit")}`};
  document.querySelectorAll("[data-s]").forEach(el=>{el.textContent=S[el.dataset.s]||""});
- $("prof").textContent=`${S["Projectile"]} · zéro ${n("zero")} m`;
+ $("prof").textContent=`${v("gun")||"Arme sans nom"} · ${S["Projectile"]}`;
 }
 const ARW={up:'<svg viewBox="0 0 24 24"><path d="M12 4l8 10h-5v6H9v-6H4z"/></svg>',dn:'<svg viewBox="0 0 24 24"><path d="M12 20L4 10h5V4h6v6h5z"/></svg>',l:'<svg viewBox="0 0 24 24"><path d="M4 12l10-8v5h6v6h-6v5z"/></svg>',r:'<svg viewBox="0 0 24 24"><path d="M20 12l-10 8v-5H4V9h6V4z"/></svg>'};
 function hero(){
@@ -357,7 +364,7 @@ function params(){
  const out=[];
  for(const [t,list] of Object.entries(F)){
   out.push([t]);
-  for(const e of list){const v=$(e[0]).value;out.push([e[1],Array.isArray(e[3])?(e[3].find(o=>o[0]==v)||[0,v])[1]:parseFloat(v)])}
+  for(const e of list){const v=$(e[0]).value;out.push([e[1],Array.isArray(e[3])?(e[3].find(o=>o[0]==v)||[0,v])[1]:e[3]==="text"?v:parseFloat(v)])}
  }
  return out;
 }
@@ -405,7 +412,8 @@ async function copyTsv(){
 }
 
 /* ---------- interactions ---------- */
-const PU={v0u:["v0",{ms:[1,1],fps:[.3048,0]}],shu:["sh",{mm:[1,1],in:[25.4,2]}],wsu:["ws",{ms:[1,1],kt:[.514444,1]}],altu:["alt",{m:[1,0],ft:[.3048,0]}]},prev={v0u:"fps",shu:"in",wsu:"ms",altu:"m"};
+const PU={v0u:["v0",{ms:[1,1],fps:[.3048,0]}],shu:["sh",{mm:[1,1],in:[25.4,2]}],wsu:["ws",{ms:[1,1],kt:[.514444,1]}],altu:["alt",{m:[1,0],ft:[.3048,0]}],lenu:["len",{mm:[1,1],in:[25.4,3]}]},prev={v0u:"fps",shu:"in",wsu:"ms",altu:"m",lenu:"in"};
+const STEP=(t,u)=>t==="len"?(u==="in"?"0.001":"0.1"):t==="sh"&&u==="in"?"0.01":t==="ws"?"0.5":"1";
 const IDS=Object.values(F).flat().map(e=>e[0]).concat(COLS.map(c=>"c_"+c[0]));
 const ALL=new Set(IDS),KEY="calcbal-v1";
 let view="tir";
@@ -414,7 +422,7 @@ try{
  const o=JSON.parse(localStorage.getItem(KEY)||"null");
  if(o){
   for(const id of IDS)if(id in o){const el=$(id);if(el.type==="checkbox")el.checked=!!o[id];else el.value=o[id]}
-  for(const k in prev)if(o[k]){prev[k]=o[k];const t=PU[k][0];$(t).step=o[k]==="in"?"0.01":t==="ws"?"0.5":"1"}
+  for(const k in prev)if(o[k]){prev[k]=o[k];const t=PU[k][0];$(t).step=STEP(t,o[k])}
   if(o.tgt)$("tgt").value=o.tgt;
   if(o.view)view=o.view;
  }
@@ -430,7 +438,7 @@ document.addEventListener("change",e=>{
  const u=PU[id];if(!u)return;
  const el=$(u[0]),v=parseFloat(el.value),o=prev[id],n=e.target.value;
  if(isFinite(v))el.value=(v*u[1][o][0]/u[1][n][0]).toFixed(u[1][n][1]);
- el.step=n==="in"?"0.01":u[0]==="ws"?"0.5":"1";prev[id]=n;calc();save();
+ el.step=STEP(u[0],n);prev[id]=n;calc();save();
 });
 const nudge=k=>{const el=$("tgt");el.value=Math.max(0,(Math.round((parseFloat(el.value)||0)/10)*10)+k);hero();save()};
 $("dm").addEventListener("click",()=>nudge(-10));
@@ -440,6 +448,51 @@ $("tb").addEventListener("click",e=>{const tr=e.target.closest("tr");if(tr){$("t
 $("xl").addEventListener("click",exportXlsx);
 $("cp").addEventListener("click",copyTsv);
 $("rs").addEventListener("click",()=>{try{localStorage.removeItem(KEY)}catch(e){}location.reload()});
+
+/* ---------- profils d'arme ---------- */
+const PKEY="calcbal-profiles",PF=["gun","dia","tw","twd","model","bc","v0","v0u","len","lenu","mass"];
+const DEFP={gun:"6.5 Creedmoor",dia:"0.264",tw:"8",twd:"R",model:"G7",bc:"0.288",v0:"2615",v0u:"fps",len:"1.378",lenu:"in",mass:"130"};
+const norm=p=>({gun:String(p.gun||"").trim().toLowerCase(),dia:+p.dia,tw:+p.tw,twd:p.twd,model:p.model,bc:+p.bc,v0:Math.round(+p.v0*(p.v0u==="ms"?1:.3048)*10)/10,len:Math.round(+p.len/(p.lenu==="mm"?25.4:1)*1000)/1000,mass:+p.mass});
+const sameP=(a,b)=>{const x=norm(a),y=norm(b);return Object.keys(x).every(k=>typeof x[k]==="number"?Math.abs(x[k]-y[k])<1e-6:x[k]===y[k])};
+function applyP(p){for(const k of PF)if(p[k]!==undefined)$(k).value=p[k];for(const k of["v0u","lenu"])if(p[k]){prev[k]=p[k];$(PU[k][0]).step=STEP(PU[k][0],p[k])}calc();save()}
+let PROFS=[];
+try{PROFS=JSON.parse(localStorage.getItem(PKEY)||"null")}catch(e){}
+if(!Array.isArray(PROFS))PROFS=[{...DEFP}];
+PROFS=PROFS.map(p=>({...DEFP,...p}));
+const pstore=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PROFS))}catch(e){}};
+const pmsg=t=>{$("pfmsg").textContent=t};
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const cur=()=>{const o={};for(const k of PF)o[k]=k==="gun"?$(k).value.trim():$(k).value;return o};
+function pfSync(){
+ const c=cur(),i=PROFS.findIndex(p=>p.gun.toLowerCase()===c.gun.toLowerCase()),same=i>=0&&sameP(PROFS[i],c);
+ let o=PROFS.map((p,j)=>`<option value="${j}">${esc(p.gun)}</option>`).join("");
+ if(!same)o=`<option value="">${!c.gun?"Nouveau profil (non enregistré)":i>=0?esc(c.gun)+" (modifié, non enregistré)":esc(c.gun)+" (non enregistré)"}</option>`+o;
+ $("pf").innerHTML=o||`<option value="">Aucun profil enregistré</option>`;
+ $("pf").value=same?String(i):"";
+ $("pfdel").disabled=!same;
+}
+$("pf").addEventListener("change",e=>{
+ const p=PROFS[+e.target.value];if(e.target.value===""||!p)return;
+ applyP(p);pmsg("");pfSync();
+});
+$("pfsave").addEventListener("click",()=>{
+ const c=cur();if(!c.gun){pmsg("Donne d’abord un nom à l’arme (champ « Arme »).");$("gun").focus();return}
+ if(!["dia","tw","bc","v0","len","mass"].every(k=>parseFloat(c[k])>0)){pmsg("Vérifie les valeurs de l’arme et de la munition (toutes positives).");return}
+ const i=PROFS.findIndex(p=>p.gun.toLowerCase()===c.gun.toLowerCase());
+ if(i>=0)PROFS[i]=c;else PROFS.push(c);
+ pstore();pfSync();pmsg(`Profil « ${c.gun} » ${i>=0?"mis à jour":"enregistré"}.`);
+});
+$("pfnew").addEventListener("click",()=>{$("gun").value="";summaries();pfSync();pmsg("Saisis le nom de l’arme et ses caractéristiques, puis touche « Enregistrer ».");$("gun").focus()});
+let delArm=0;
+$("pfdel").addEventListener("click",()=>{
+ const i=+$("pf").value;if($("pf").value===""||!PROFS[i])return;
+ if(Date.now()-delArm>4000){delArm=Date.now();$("pfdel").textContent="Confirmer";pmsg(`Touche encore pour supprimer « ${PROFS[i].gun} ».`);setTimeout(()=>{$("pfdel").textContent="Supprimer"},4000);return}
+ const g=PROFS[i].gun;PROFS.splice(i,1);pstore();delArm=0;$("pfdel").textContent="Supprimer";
+ if(PROFS[0])applyP(PROFS[0]);
+ pfSync();pmsg(`Profil « ${g} » supprimé.`);
+});
+document.addEventListener("input",e=>{if(PF.includes(e.target.id))pfSync()});
+document.addEventListener("change",e=>{if(PF.includes(e.target.id))pfSync()});
 function show(v){
  view=v;
  document.querySelectorAll(".view").forEach(s=>{s.hidden=s.id!=="v-"+v});
@@ -450,6 +503,7 @@ function show(v){
 document.querySelector(".nav").addEventListener("click",e=>{const b=e.target.closest("button");if(b)show(b.dataset.v)});
 let rz;window.addEventListener("resize",()=>{clearTimeout(rz);rz=setTimeout(()=>{if(CUR)chart(parseFloat($("tgtR").value)||0)},120)});
 calc();
+pfSync();
 show(["tir","table","set"].includes(view)?view:"tir");
 try{if(/^https?:$/.test(location.protocol)&&"serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
 }
